@@ -1,7 +1,10 @@
 // Keeps this page's YouTube player in step with the server's queue.
 // Text from agents is only ever set with textContent, never as HTML.
+// Used by both the main page and the speaker page; elements a page doesn't
+// have are skipped.
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id) || { hidden: true, style: {}, replaceChildren() {} };
+const has = (id) => !!document.getElementById(id);
 const POLL_MS = 3000;
 const MAX_DRIFT_S = 4;
 
@@ -97,6 +100,7 @@ async function poll() {
   } catch (e) {
     console.warn("poll failed", e);
   }
+  if (!has("leaderboard")) return;
   try {
     const res = await fetch("/api/leaderboard", { cache: "no-store" });
     renderLeaderboard((await res.json()).leaderboard);
@@ -106,7 +110,8 @@ async function poll() {
 function render() {
   const np = state.now_playing;
   $("silence").hidden = !!np;
-  $("tune-in").hidden = tunedIn || !np;
+  // The speaker page asks for its one click even before the first song.
+  $("tune-in").hidden = tunedIn || (!np && !document.body.classList.contains("speaker"));
   $("title").textContent = np ? np.title : " ";
   $("agent").textContent = np ? np.agent : "nobody";
   $("dedication").hidden = !(np && np.dedication);
@@ -115,7 +120,8 @@ function render() {
   document.title = np ? `♪ ${np.title}` : BASE_TITLE;
 
   const list = $("queue");
-  list.replaceChildren(...state.queue.map((s) => {
+  const max = Number(list.dataset && list.dataset.max) || state.queue.length;
+  list.replaceChildren(...state.queue.slice(0, max).map((s) => {
     const li = document.createElement("li");
     const title = document.createElement("span");
     title.textContent = s.title;

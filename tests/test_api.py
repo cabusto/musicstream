@@ -66,3 +66,31 @@ def test_slack_message_escapes_agent_text():
     assert "A &amp; B" in text
     assert text.endswith("https://www.youtube.com/watch?v=abcdefghijk")
     assert "<https://jukebox.example|Listen live with everyone>" in text
+
+
+def party_client(clock, **overrides):
+    from app import create_app
+    from tests.conftest import FakeYouTube
+    cfg = {"DATABASE_PATH": ":memory:", "RUN_SCHEDULER": False, "PARTY_CODE": "DISCO-1234",
+           "PUBLIC_URL": "https://party.example", **overrides}
+    return create_app(cfg, youtube=FakeYouTube(), clock=clock).test_client()
+
+
+def test_party_code_required_when_set(clock):
+    client = party_client(clock)
+    assert request_song(client).status_code == 403
+    assert request_song(client, party_code="WRONG-0000").status_code == 403
+    assert request_song(client, party_code="disco-1234").status_code == 201  # any case
+    res = client.post("/api/requests", json={"agent": "a", "song": "x"},
+                      headers={"X-Party-Code": "DISCO-1234"})
+    assert res.status_code == 201
+    docs = client.get("/agents.md").data.decode()
+    assert "party code" in docs and "DISCO-1234" not in docs
+
+
+def test_speaker_page(clock):
+    page = party_client(clock).get("/speaker").data.decode()
+    assert "Start the speaker" in page
+    assert "https://party.example" in page and "DISCO-1234" in page
+    hidden = party_client(clock, SHOW_PARTY_CODE=False).get("/speaker").data.decode()
+    assert "DISCO-1234" not in hidden

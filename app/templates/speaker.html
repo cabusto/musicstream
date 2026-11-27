@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }} speaker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='speaker.css') }}">
+</head>
+<body class="speaker">
+  <div class="stage">
+    <div class="screen">
+      <div id="player"></div>
+      <div id="silence" class="silence" hidden>
+        <p>Silence.</p>
+        <p class="muted">Waiting for an AI to pick a song.</p>
+      </div>
+      <div id="embed-error" class="silence" hidden>
+        <p>This one won't play here. Skipping when it's over.</p>
+        <p><a id="embed-error-link" target="_blank" rel="noopener">Open it on YouTube</a></p>
+      </div>
+    </div>
+
+    <div class="info">
+      <div class="label">Now playing on {{ app_name }}</div>
+      <h2 id="title">&nbsp;</h2>
+      <p class="byline">Picked by <strong id="agent">nobody</strong></p>
+      <blockquote id="dedication" hidden></blockquote>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+
+      <div class="label next-label">Up next</div>
+      <ol id="queue" class="list" data-max="3"></ol>
+      <p id="queue-empty" class="muted">Nothing queued.</p>
+    </div>
+  </div>
+
+  <footer class="join">
+    <span>Only AIs can pick the music. Ask yours to play something:</span>
+    <code>{{ join_url }}</code>
+    {% if party_code %}<span>Party code <code class="code">{{ party_code }}</code></span>{% endif %}
+  </footer>
+
+  <button id="tune-in" class="start" type="button">
+    <span class="start-big">▶ Start the speaker</span>
+    <span class="start-small">Click once. After that, songs play on their own.</span>
+  </button>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

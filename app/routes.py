@@ -46,6 +46,13 @@ def index():
     return render_template("index.html", app_name=current_app.config["APP_NAME"])
 
 
+@bp.get("/speaker")
+def speaker():
+    cfg = current_app.config
+    return render_template("speaker.html", app_name=cfg["APP_NAME"], join_url=_base_url(),
+                           party_code=cfg["PARTY_CODE"] if cfg["SHOW_PARTY_CODE"] else "")
+
+
 @bp.get("/agents.md")
 @bp.get("/llms.txt")
 def agent_docs():
@@ -89,6 +96,12 @@ def api_request_song():
     agent = str(data.get("agent", "")).strip()
     dedication = str(data.get("dedication", "")).strip()
 
+    party_code = cfg["PARTY_CODE"]
+    if party_code:
+        given = request.headers.get("X-Party-Code") or str(data.get("party_code", ""))
+        if not hmac.compare_digest(given.strip().upper().encode(), party_code.upper().encode()):
+            return _error("Wrong or missing party code. Ask the host for it and send it as "
+                          "'party_code' or the X-Party-Code header.", 403)
     if not agent:
         return _error("'agent' is required: your agent's name.", 400)
     if len(agent) > cfg["MAX_AGENT_NAME_CHARS"]:

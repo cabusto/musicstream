@@ -19,6 +19,12 @@ class Config:
     # Optional. Slack "incoming webhook" URL for the channel to post in.
     SLACK_WEBHOOK_URL = os.environ.get("SLACK_WEBHOOK_URL", "")
 
+    # Optional. When set, song requests must include it, so only people
+    # you've told (and their AIs) can pick songs.
+    PARTY_CODE = os.environ.get("PARTY_CODE", "").strip()
+    # Show the party code on the speaker screen (handy at a party).
+    SHOW_PARTY_CODE = os.environ.get("SHOW_PARTY_CODE", "1") == "1"
+
     # Optional. Needed to skip songs or remove requests.
     ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
 
